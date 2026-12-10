@@ -38,7 +38,7 @@ What `guest-setup.sh` does with each file:
 There are two different `CLAUDE.md` files, and neither belongs in `lorica-home`:
 
 1. **User-level: `~/.claude/CLAUDE.md` inside the sandbox.**
-   `guest-setup.sh` creates it on every launch (the `cat > "$claude_home/CLAUDE.md" <<EOF` block, about lines 38-51). It contains the sandbox name, the `/workspace` mapping and `@` links to your imported Copilot notes in `lorica-home\memories\<project>\*.md`.
+   `guest-setup.sh` creates it on every launch (the `CLAUDE.md` block in [`guest-setup.sh`](guest-setup.sh)). It contains the sandbox name, the `/workspace` mapping and `@` links to your imported Copilot notes in `lorica-home\memories\<project>\*.md`.
    **Never edit it inside the sandbox.** Your changes are lost on the next launch. Put lasting instructions in `lorica-home\rules\` instead (step 3).
 
 2. **Project-level: `C:\workspace\<project>\CLAUDE.md`** (seen in the sandbox as `/workspace/CLAUDE.md`).
@@ -85,7 +85,7 @@ What each new line does:
 
 - `"model": "opus"`: the main session (supervisor) uses Opus.
 - `"effortLevel": "high"`: high reasoning effort. If your Claude Code version ignores this key, run `/effort high` in the session and check `/config`.
-- `EDITOR` / `VISUAL`: which editor Claude opens files in (for example `/memory`). Programs check `VISUAL` first, then `EDITOR`; set both to the same thing. nano is already installed by `guest-setup.sh`.
+- `EDITOR` / `VISUAL`: which editor Claude opens files in (for example `/memory`). Programs check `VISUAL` first, then `EDITOR`; set both to the same thing. `guest-setup.sh` installs nano (see the full script in `guest-setup.sh` in this repo).
 - `CLAUDE_CODE_SUBAGENT_MODEL`: default model for any subagent that does not name its own model.
 
 Save the file. Make sure it is still valid JSON (no trailing commas).
@@ -143,6 +143,8 @@ If the task turns out not to be simple, say so and stop.
 ```
 
 ### 4d. Link the folder into the sandbox: edit `C:\workspace\lorica-home\guest-setup.sh`
+
+Easiest: replace the whole file with [`guest-setup.sh`](guest-setup.sh) from this repo (it already has the `agents` link, the apt fix and Go). Or make the one-line change by hand:
 
 Find these lines (about lines 32-34):
 
