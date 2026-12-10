@@ -22,13 +22,14 @@ mkdir -p "$claude_home" "$memory" "$project_notes"
 # The base image ships with empty apt lists, so run apt-get update before any
 # install. Only runs when something is missing. A failure (mirror down, proxy
 # rule) only warns, so the rest of the setup and the launch still happen.
+# sudo in the sandbox allows only apt-get, so call it directly (no env wrapper).
 need=()
 command -v nano >/dev/null || need+=(nano)
 command -v go   >/dev/null || need+=(golang-go)
 if [ ${#need[@]} -gt 0 ]; then
   echo "Installing: ${need[*]}"
   if ! { sudo -n apt-get update -qq &&
-         sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${need[@]}"; }; then
+         sudo -n apt-get install -y -qq "${need[@]}"; }; then
     echo "WARN: could not install ${need[*]}; continuing without them" >&2
   fi
 fi
