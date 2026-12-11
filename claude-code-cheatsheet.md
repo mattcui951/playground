@@ -10,7 +10,7 @@ Type `/` at the prompt to see every command your version supports; `/help` shows
 | Keys | What it does |
 |---|---|
 | `Enter` | Send the message |
-| `Shift+Enter` or `\` then `Enter` | New line without sending (Shift+Enter may need `/terminal-setup` in some terminals) |
+| `Shift+Enter` or `\` then `Enter` | New line without sending (in Windows Terminal, Shift+Enter needs the key binding in [Shift+Enter in Windows Terminal](#shiftenter-in-windows-terminal)) |
 | `Shift+Tab` | Cycle permission modes: Manual -> Accept edits -> Plan -> Auto |
 | `Esc` | Stop Claude mid-answer (keeps the conversation) |
 | `Esc` `Esc` | Jump back to an earlier message to edit it and branch from there (rewind) |
@@ -81,7 +81,7 @@ Typical flow: **Plan** for big or unclear tasks -> approve -> **Auto** to execut
 | `/mcp` | List MCP servers and their status |
 | `/add-dir <path>` | Let Claude work in another folder too, e.g. `/add-dir /mnt/workspace/other-project` |
 | `/hooks` | Manage hooks (commands that run on events) |
-| `/terminal-setup` | Fix Shift+Enter for new lines in your terminal |
+| `/terminal-setup` | Fix Shift+Enter for new lines in supported terminals (for Windows Terminal, see [Shift+Enter in Windows Terminal](#shiftenter-in-windows-terminal)) |
 | `/doctor` | Check the installation for problems |
 
 ### Working on code
@@ -137,6 +137,33 @@ Paths:
 | `C:\workspace` | `/mnt/workspace` |
 | `C:\workspace\<project>` | `/workspace` |
 | `C:\workspace\lorica-home\settings.json` | copied to `~/.claude/settings.json` on each launch |
+
+## Shift+Enter in Windows Terminal
+
+Out of the box, Windows Terminal sends a plain `Enter` for Shift+Enter, so Claude sends the message instead of starting a new line. To fix it, add a key binding that sends ESC + Enter (`\u001b\r`), which Claude Code reads as a new line.
+
+1. In Windows Terminal press `Ctrl+,`, then click **Open JSON file** (bottom left).
+2. Add the action and the key binding. If the arrays already have entries, put a comma between each one:
+
+```json
+"actions": [
+    {
+        "command": { "action": "sendInput", "input": "\u001b\r" },
+        "id": "User.claudeNewline"
+    }
+],
+"keybindings": [
+    { "id": "User.claudeNewline", "keys": "shift+enter" }
+]
+```
+
+3. Save. Windows Terminal reloads the file on its own; open a new **Lorica** tab and test.
+
+Notes:
+
+- Older Windows Terminal versions have no `keybindings` section: put `"keys": "shift+enter"` inside the action object instead and drop the `id`.
+- Key bindings are global in Windows Terminal, not per profile, so Shift+Enter sends this sequence in every tab.
+- If the settings file is locked down, `\` then `Enter` still gives a new line.
 
 ## Habits that save credits
 
