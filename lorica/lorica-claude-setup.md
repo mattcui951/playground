@@ -38,7 +38,7 @@ What `guest-setup.sh` does with each file:
 There are two different `CLAUDE.md` files, and neither belongs in `lorica-home`:
 
 1. **User-level: `~/.claude/CLAUDE.md` inside the sandbox.**
-   `guest-setup.sh` creates it on every launch (the `CLAUDE.md` block in [`guest-setup.sh`](guest-setup.sh)). It contains the sandbox name, the `/workspace` mapping and `@` links to your imported Copilot notes in `lorica-home\memories\<project>\*.md`.
+   `guest-setup.sh` creates it on every launch (the `CLAUDE.md` block in [`guest-setup.sh`](scripts/guest-setup.sh)). It contains the sandbox name, the `/workspace` mapping and `@` links to your imported Copilot notes in `lorica-home\memories\<project>\*.md`.
    **Never edit it inside the sandbox.** Your changes are lost on the next launch. Put lasting instructions in `lorica-home\rules\` instead (step 3).
 
 2. **Project-level: `C:\workspace\<project>\CLAUDE.md`** (seen in the sandbox as `/workspace/CLAUDE.md`).
@@ -144,7 +144,7 @@ If the task turns out not to be simple, say so and stop.
 
 ### 4d. Link the folder into the sandbox: edit `C:\workspace\lorica-home\guest-setup.sh`
 
-Easiest: replace the whole file with [`guest-setup.sh`](guest-setup.sh) from this repo (it already has the `agents` link, the apt fix and Go). Or make the one-line change by hand:
+Easiest: replace the whole file with [`guest-setup.sh`](scripts/guest-setup.sh) from this repo (it already has the `agents` link, the apt fix and Go). Or make the one-line change by hand:
 
 Find these lines (about lines 32-34):
 
