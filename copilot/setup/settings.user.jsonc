@@ -20,8 +20,10 @@
     "**/.git/**": false
   },
 
-  // 3. Terminal: run harmless read-only commands without asking;
-  //    always ask for file-writing and history-changing commands.
+  // 3. Terminal: harmless read-only commands run without asking.
+  //    Anything that writes files from the terminal ALWAYS asks, so you can click Skip
+  //    and tell Copilot to use the edit tool instead (this replaces the hook, which is disabled).
+  //    `false` = always ask, and an ask rule wins over any allow rule.
   "chat.tools.terminal.autoApprove": {
     "git status": true,
     "git diff": true,
@@ -31,7 +33,15 @@
     "git ls-files": true,
     "Get-ChildItem": true,
     "Get-Content": true,
-    "/^(sed|Set-Content|Add-Content|Out-File|Clear-Content)\\b/": false,
-    "/\\bgit\\s+(push|reset|clean|rebase|checkout|switch|stash|commit|apply)\\b/": false
+
+    // PowerShell / Unix in-place writers anywhere in the command line
+    "/\\b(sed|perl)\\b.*\\s-p?i\\b/": { "approve": false, "matchCommandLine": true },
+    "/\\b(Set-Content|Add-Content|Out-File|Clear-Content|New-Item|Copy-Item|Move-Item)\\b/": { "approve": false, "matchCommandLine": true },
+    "/\\[(System\\.)?IO\\.File\\]::/": { "approve": false, "matchCommandLine": true },
+    "/\\b(writeFileSync|appendFileSync|WriteAllText|WriteAllLines)\\b/": { "approve": false, "matchCommandLine": true },
+    // redirection or tee into a source/config file
+    "/(>>?|\\btee\\b)\\s*\\S+\\.(java|kt|xml|sql|properties|ya?ml|json|md|ts|js|py|sh|ps1|gradle)\\b/": { "approve": false, "matchCommandLine": true },
+    // git commands that change files or history
+    "/\\bgit\\s+(push|reset|clean|rebase|checkout|switch|restore|stash|commit|apply|am|cherry-pick|merge)\\b/": { "approve": false, "matchCommandLine": true }
   }
 }

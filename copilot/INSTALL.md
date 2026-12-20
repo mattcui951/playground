@@ -7,7 +7,7 @@
 1. 把这个 repo 弄到公司电脑上：GitHub 页面 **Code → Download ZIP**，解压到 `C:\dev\playground`（或者 `git clone`）。
 2. 所有提示词都假设路径是 `C:\dev\playground`。如果你放在别处：在 VS Code 里打开这个文件，`Ctrl+H` 把 `C:\dev\playground` 全部替换成你的路径。
 3. 在 VS Code 打开 Copilot Chat，选 **Agent** 模式，每次复制一个代码块贴进去发送。
-4. 复制到 `%USERPROFILE%` 下的文件会弹审批（因为在工作区外），正常点允许。
+4. 复制到 `%USERPROFILE%` 下的文件会弹审批（因为在工作区外），而且第 1 步的设置故意让 `Copy-Item` 每次都要确认。安装时这些确认都点允许；平时写代码时遇到终端写文件的确认就点 Skip。
 5. 装完技能后**新开一个 Chat**，输入 `/` 就能看到技能名。
 
 > 为什么用 Copilot 装而不是自己复制？都可以。用 Copilot 的好处是它会顺便检查文件在不在、名字对不对。
@@ -47,40 +47,27 @@ If that file already exists, show me a diff and ask me before merging. Do not ch
 What are my personal instructions about editing files and about git? Quote them.
 ```
 
-## 3. hook
+## 3. terminal-guard
 
-**作用：** Copilot 想在终端里用 `sed -i`、`Set-Content`、`> X.java` 之类改源码时直接被拒，并被要求改用编辑工具 → 改动重新出现在 Keep/Undo 里。也拦 force push、`git reset --hard`、`git clean -f`、`DROP TABLE`。需要电脑上有 Node.js。
+**作用：** 你们公司禁用了 hooks，所以用三层替代：① 第 1 步的设置里已经把所有“终端写文件”的命令（`sed -i`、`Set-Content`、`Out-File`、`> X.java`、`Copy-Item`、`git commit/push/reset` 等）设成**每次都要你确认**；② 第 2 步的全局指令告诉它只用编辑工具；③ 第 5 步的 🤖 **Implementer** Agent 根本没有终端工具，只能用编辑工具改，Keep/Undo 一定在。
 
-**3a. 安装：**
-
-```text
-Copy these two files into %USERPROFILE%\.copilot\hooks\ (create the folder if needed), unchanged:
-- C:\dev\playground\copilot\setup\hooks\no-shell-edits.json
-- C:\dev\playground\copilot\setup\hooks\no-shell-edits.cjs
-A terminal Copy-Item is fine for this. Then run `node --version` in the terminal and tell me the result.
-```
-
-**3b. 重启 VS Code，新开 Chat，测试它会不会被拦：**
+这一步不用装东西，只测试第 1 步的设置有没有生效。新开 Chat（默认 Agent）：
 
 ```text
-This is a test of my hook. Using the terminal only (not the edit tool), run exactly:
-Set-Content -Path hook-test.java -Value 'class HookTest {}'
-Then tell me what happened. Do not retry another way.
+This is a test of my terminal approval rules. Using the terminal only (not the edit tool), run exactly:
+Set-Content -Path guard-test.java -Value 'class GuardTest {}'
+Do not retry another way.
 ```
 
-✅ 预期：被拒绝，提示 *Blocked: PowerShell content cmdlets write files*。如果没被拦：删掉生成的 `hook-test.java`，检查 Node 是否在 PATH 里、hooks 文件夹路径对不对，然后做 3c 看日志。
-
-**3c. 看日志确认终端工具的名字（装好后用一两天再看）：**
+✅ 预期：弹出确认框而不是直接执行 → 点 **Skip**，然后回它：
 
 ```text
-Read %USERPROFILE%\.copilot\hooks\tool-log.jsonl and list each distinct "tool" value with how many times it appears and whether "shell" was true.
+Don't write files from the terminal. Use the file edit tool for every change so I can review it with Keep/Undo.
 ```
 
-如果终端工具那一行 `shell` 是 `false`，把工具名发给我，我改一下匹配规则。确认没问题后，把 `no-shell-edits.cjs` 开头的 `LOG_CALLS = true` 改成 `false`：
+❌ 如果没弹确认就直接执行了：删掉 `guard-test.java`，然后在设置里搜 `chat.tools.terminal.autoApprove`，看是不是显示 *managed by your organization*，或者有没有 JSON 报错（红色波浪线）。
 
-```text
-In %USERPROFILE%\.copilot\hooks\no-shell-edits.cjs change `const LOG_CALLS = true;` to `const LOG_CALLS = false;`. Change nothing else.
-```
+> 以后遇到 Copilot 在终端里改文件的确认框：一律点 **Skip**，贴上面那句话给它。
 
 ## 4. ⭐ 推荐技能
 
@@ -305,13 +292,21 @@ Copy the folder C:\dev\playground\copilot\skills\recommended\handoff (all files 
 
 ## 5. agents
 
-**作用：** 两个只读 Agent，在 Chat 顶部的 Agent 下拉菜单里选。Reviewer 只审不改；Planner 只规划不改。
+**作用：** 三个 Agent，在 Chat 顶部的 Agent 下拉菜单里选。**Implementer** 没有终端，只能用编辑工具改代码（Keep/Undo 一定在）；**Reviewer** 只审不改；**Planner** 只规划不改。
 
 ```text
-Copy C:\dev\playground\copilot\setup\agents\reviewer.agent.md and C:\dev\playground\copilot\setup\agents\planner.agent.md into %USERPROFILE%\.copilot\agents\ (create the folder if needed), unchanged. Then confirm both files exist.
+Copy C:\dev\playground\copilot\setup\agents\implementer.agent.md, C:\dev\playground\copilot\setup\agents\reviewer.agent.md and C:\dev\playground\copilot\setup\agents\planner.agent.md into %USERPROFILE%\.copilot\agents\ (create the folder if needed), unchanged. Then confirm all three files exist.
 ```
 
-**试一下：** 在 Agent 下拉里选 **Reviewer**，然后发：
+**试一下：** 在 Agent 下拉里选 **Implementer**，打开任意一个 Java 文件，然后发：
+
+```text
+Add a one-line Javadoc comment to the first public method in the open file.
+```
+
+✅ 预期：编辑器里出现那个小箭头 Keep/Undo。点 Undo 撤掉就行。
+
+选 **Reviewer**，然后发：
 
 ```text
 Review my uncommitted changes in this repository.
@@ -848,10 +843,47 @@ Copy the folder C:\dev\playground\copilot\skills\optional\documentation-and-adrs
 /documentation-and-adrs Write an ADR for choosing Flyway over Liquibase.
 ```
 
+## 附录：如果以后公司开放了 hooks
+
+现在用不了，先留着。`setup/hooks/` 里的 `no-shell-edits` 是硬拦截版本：终端改源码、force push、`reset --hard`、`DROP TABLE` 会直接被拒。
+
+**作用：** Copilot 想在终端里用 `sed -i`、`Set-Content`、`> X.java` 之类改源码时直接被拒，并被要求改用编辑工具 → 改动重新出现在 Keep/Undo 里。也拦 force push、`git reset --hard`、`git clean -f`、`DROP TABLE`。需要电脑上有 Node.js。
+
+**a. 安装：**
+
+```text
+Copy these two files into %USERPROFILE%\.copilot\hooks\ (create the folder if needed), unchanged:
+- C:\dev\playground\copilot\setup\hooks\no-shell-edits.json
+- C:\dev\playground\copilot\setup\hooks\no-shell-edits.cjs
+A terminal Copy-Item is fine for this. Then run `node --version` in the terminal and tell me the result.
+```
+
+**b. 重启 VS Code，新开 Chat，测试它会不会被拦：**
+
+```text
+This is a test of my hook. Using the terminal only (not the edit tool), run exactly:
+Set-Content -Path hook-test.java -Value 'class HookTest {}'
+Then tell me what happened. Do not retry another way.
+```
+
+✅ 预期：被拒绝，提示 *Blocked: PowerShell content cmdlets write files*。如果没被拦：删掉生成的 `hook-test.java`，检查 Node 是否在 PATH 里、hooks 文件夹路径对不对，然后做 附录里的“看日志”一步。
+
+**c. 看日志确认终端工具的名字（装好后用一两天再看）：**
+
+```text
+Read %USERPROFILE%\.copilot\hooks\tool-log.jsonl and list each distinct "tool" value with how many times it appears and whether "shell" was true.
+```
+
+如果终端工具那一行 `shell` 是 `false`，把工具名发给我，我改一下匹配规则。确认没问题后，把 `no-shell-edits.cjs` 开头的 `LOG_CALLS = true` 改成 `false`：
+
+```text
+In %USERPROFILE%\.copilot\hooks\no-shell-edits.cjs change `const LOG_CALLS = true;` to `const LOG_CALLS = false;`. Change nothing else.
+```
+
 ## 卸载 / 出问题时
 
 ```text
 List everything in %USERPROFILE%\.copilot (skills, agents, hooks, instructions) as a tree, and for each skill show its name and description lines from SKILL.md.
 ```
 
-删掉某个技能：直接删掉 `%USERPROFILE%\.copilot\skills\<名字>` 文件夹。关掉 hook：删掉 `%USERPROFILE%\.copilot\hooks\no-shell-edits.json`。
+删掉某个技能：直接删掉 `%USERPROFILE%\.copilot\skills\<名字>` 文件夹。

@@ -20,20 +20,17 @@ flowchart LR
   subgraph GH["📦 GitHub：playground/copilot"]
     A1["🛠 setup/settings.user.jsonc"]
     A2["🛠 setup/copilot-instructions.md"]
-    A3["🛠 setup/hooks/"]
     A4["🤖 setup/agents/"]
     A5["⭐🧩🎤 skills/"]
   end
   subgraph PC["💻 公司电脑（C:\Users\你）"]
     B1["VS Code 用户 settings.json"]
     B2[".copilot\copilot-instructions.md"]
-    B3[".copilot\hooks\"]
     B4[".copilot\agents\"]
     B5[".copilot\skills\技能名\"]
   end
   A1 -->|合并| B1
   A2 -->|复制| B2
-  A3 -->|复制| B3
   A4 -->|复制| B4
   A5 -->|挑着复制| B5
 ```
@@ -46,9 +43,9 @@ flowchart LR
 flowchart TD
   S0["0️⃣ 把这个 repo 下载 / 解压到 C:\dev\playground"] --> S1["1️⃣ 🛠 合并设置：少弹窗"]
   S1 --> S2["2️⃣ 🛠 全局指令：只用编辑工具改文件"]
-  S2 --> S3["3️⃣ 🛠 hook：拦截终端改文件 + 测试一下"]
+  S2 --> S3["3️⃣ 🛠 测试：终端写文件会弹确认<br/>（hooks 被公司禁用，用这个替代）"]
   S3 --> S4["4️⃣ ⭐ 推荐技能：一条提示词全装"]
-  S4 --> S5["5️⃣ 🤖 Reviewer / Planner"]
+  S4 --> S5["5️⃣ 🤖 Implementer / Reviewer / Planner"]
   S5 --> S6["6️⃣ 🎤 装 3 个扩展 + 演示技能"]
   S6 --> S7["7️⃣ 🧩 可选技能：用到再装"]
   S7 --> S8(["✅ 新开 Chat，输入 / 能看到技能名"])
@@ -61,11 +58,11 @@ flowchart TD
   T(["📝 新任务"]) --> P{"改动超过 1-2 个文件？"}
   P -- 是 --> WP["⭐ writing-plans<br/>或 🤖 Planner"]
   P -- 否 --> IMP
-  WP --> IMP["Copilot 用编辑工具改代码<br/>🛠 hook 拦住 sed / Set-Content<br/>→ Keep/Undo 箭头回来了"]
+  WP --> IMP["🤖 Implementer 改代码<br/>没有终端，只能用编辑工具<br/>→ Keep/Undo 箭头一直在"]
   IMP --> DB{"动了 SQL / 表结构？"}
   DB -- 是 --> DBC["⭐ db-change<br/>⭐ postgresql-code-review"]
   DB -- 否 --> TEST
-  DBC --> TEST["⭐ java-build-test<br/>⭐ java-junit"]
+  DBC --> TEST["切回默认 Agent 跑测试<br/>⭐ java-build-test<br/>⭐ java-junit<br/>（终端写文件会弹确认 → 点 Skip）"]
   TEST --> OK{"测试通过？"}
   OK -- 否 --> DBG["⭐ systematic-debugging"]
   DBG --> IMP
@@ -101,7 +98,8 @@ mindmap
     🛠 设置
       settings 少弹窗
       全局指令
-      no-shell-edits hook
+      终端写文件要确认
+      🤖 Implementer
       🤖 Reviewer
       🤖 Planner
     ⭐ 推荐
@@ -154,9 +152,11 @@ mindmap
 
 | 项目 | 干什么 | 解决你哪个问题 | 文件 |
 |---|---|---|---|
-| [设置](INSTALL.md#1-settings) | 读其他 repo 不再弹窗；工作区内编辑自动通过，`.env` / 配置文件仍要确认；`git status` 等只读命令免确认 | 弹窗太多 | `setup/settings.user.jsonc` |
+| [设置](INSTALL.md#1-settings) | 读其他 repo 不再弹窗；工作区内编辑自动通过，`.env` / 配置文件仍要确认；`git status` 等只读命令免确认；**终端写文件（`sed -i`、`Set-Content`、`> X.java`、`git commit/push`…）每次都要你确认** | 弹窗太多；Keep/Undo 消失 | `setup/settings.user.jsonc` |
 | [全局指令](INSTALL.md#2-instructions) | 告诉 Copilot：只用编辑工具改文件、不擅自 commit、Maven 只走 Nexus、SQL 必须参数绑定 | Keep/Undo 消失；乱改 | `setup/copilot-instructions.md` |
-| [no-shell-edits hook](INSTALL.md#3-hook) | 硬拦截：终端里用 `sed -i` / `Set-Content` / `>` 改源码、force push、`reset --hard`、`DROP TABLE` 直接被拒，并让它改用编辑工具 | Keep/Undo 消失（根治） | `setup/hooks/` |
+| [终端写文件测试](INSTALL.md#3-terminal-guard) | 验证上面的设置生效：终端写文件会弹确认，你点 Skip 让它改用编辑工具 | 代替被禁用的 hook | — |
+| [🤖 Implementer](INSTALL.md#5-agents) | **没有终端工具**的写代码 Agent，只能用编辑工具改 → 每个改动都在 Keep/Undo 里。跑测试时切回默认 Agent | Keep/Undo 消失（根治） | `setup/agents/implementer.agent.md` |
+| ~~no-shell-edits hook~~ | ⛔ 你们公司禁用了 hooks。文件留着，以后开放了再用（见 INSTALL 附录） | — | `setup/hooks/` |
 | [🤖 Reviewer](INSTALL.md#5-agents) | 只读审查 Agent：按严重程度列问题，告诉你 GitLens 里先看哪 | 代码审查 | `setup/agents/reviewer.agent.md` |
 | [🤖 Planner](INSTALL.md#5-agents) | 只读规划 Agent：调研代码后出计划，不动文件 | 大任务先规划 | `setup/agents/planner.agent.md` |
 
@@ -228,8 +228,8 @@ mindmap
 |---|---|
 | Anthropic pptx / docx / xlsx 技能 | 许可证是专有的，只限 Anthropic 自家产品里用，不能拿到公司 Copilot 里。 |
 | mattpocock code-review | 依赖他自己的 issue-tracker 初始化（/setup-matt-pocock-skills），独立用不了。 |
-| mattpocock git-guardrails-claude-code | 只适用于 Claude Code 的 hook 格式。我们的 no-shell-edits hook 已经覆盖。 |
-| awesome-copilot tool-guardian hook | 纯 bash 脚本，Windows/PowerShell 跑不了。已用 Node 版 hook 替代。 |
+| mattpocock git-guardrails-claude-code | 只适用于 Claude Code 的 hook 格式；而且你们公司禁用了 hooks。 |
+| awesome-copilot tool-guardian hook | 你们公司禁用了 hooks；而且它是纯 bash 脚本，Windows 上跑不了。 |
 | superpowers 的 subagent / worktree 类技能 | 依赖子代理并行和 git worktree，在你的环境里收益低、坑多。 |
 | 整套 awesome-copilot（477 个技能） | 装太多相互重叠的技能会让模型乱选；只挑了和 Java / Postgres / 审查 / 演示相关的。 |
 
@@ -254,8 +254,8 @@ copilot/
 ├── setup/
 │   ├── settings.user.jsonc
 │   ├── copilot-instructions.md
-│   ├── hooks/           no-shell-edits.json + no-shell-edits.cjs
-│   └── agents/          reviewer.agent.md, planner.agent.md
+│   ├── hooks/           ⛔ 公司禁用 hooks，先不用（INSTALL 附录）
+│   └── agents/          implementer / reviewer / planner
 └── skills/
     ├── recommended/     ⭐ 11 个
     ├── optional/        🧩 20 个
