@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "powershell": "node \"$env:USERPROFILE\\.copilot\\hooks\\no-shell-edits.cjs\"",
+        "bash": "node \"$HOME/.copilot/hooks/no-shell-edits.cjs\"",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

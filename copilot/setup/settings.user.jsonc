@@ -1,0 +1,37 @@
+// Merge these into VS Code USER settings (Ctrl+Shift+P -> "Preferences: Open User Settings (JSON)").
+// If a setting shows "managed by your organization", leave it alone.
+{
+  // 1. Let the agent READ your other cloned repos without asking every time (read-only).
+  //    Change the path to the folder that holds your repos.
+  "chat.additionalReadAccessFolders": [
+    "C:\\dev"
+  ],
+
+  // 2. Edits inside the workspace no longer ask; sensitive files still ask.
+  "chat.tools.edits.autoApprove": {
+    "**/*": true,
+    "**/.env": false,
+    "**/.env.*": false,
+    "**/*.properties": false,
+    "**/application*.yml": false,
+    "**/application*.yaml": false,
+    "**/settings.xml": false,
+    "**/.vscode/**": false,
+    "**/.git/**": false
+  },
+
+  // 3. Terminal: run harmless read-only commands without asking;
+  //    always ask for file-writing and history-changing commands.
+  "chat.tools.terminal.autoApprove": {
+    "git status": true,
+    "git diff": true,
+    "git log": true,
+    "git show": true,
+    "git branch": true,
+    "git ls-files": true,
+    "Get-ChildItem": true,
+    "Get-Content": true,
+    "/^(sed|Set-Content|Add-Content|Out-File|Clear-Content)\\b/": false,
+    "/\\bgit\\s+(push|reset|clean|rebase|checkout|switch|stash|commit|apply)\\b/": false
+  }
+}
